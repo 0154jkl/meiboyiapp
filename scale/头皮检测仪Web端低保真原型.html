@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1440" />
+<title>头皮检测仪 · Web 数据中台 / 健康档案 — 低保真原型</title>
+<style>
+  /* ============ 低保真基础变量 ============ */
+  :root{
+    --bg:#FAFAFA;          /* 画布底 */
+    --canvas:#FFFFFF;      /* 容器底 */
+    --line:#D9D9D9;        /* 线框线 */
+    --line-strong:#BDBDBD; /* 强线 */
+    --fill-1:#F2F2F2;      /* 占位 1 */
+    --fill-2:#ECECEC;      /* 占位 2 */
+    --fill-3:#E4E4E4;      /* 占位 3 */
+    --text-1:#424242;      /* 主文字 */
+    --text-2:#757575;      /* 次文字 */
+    --text-3:#9E9E9E;      /* 提示 */
+    --mint:#81C784;        /* 极少量主色提示 */
+    --mint-soft:#E8F5E9;   /* 主色弱填充 */
+    --warn:#FFB74D;        /* 强调（警示）*/
+    --pink:#F48FB1;        /* 强调（异常）*/
+    --radius:12px;
+    --radius-sm:8px;
+    --shadow:0 1px 2px rgba(0,0,0,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:var(--text-1);font-size:13px;line-height:1.5;}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer}
+
+  /* ============ 顶部说明条（评审用） ============ */
+  .meta-bar{max-width:1440px;margin:16px auto 8px;padding:0 24px;display:flex;align-items:center;gap:12px;color:var(--text-2)}
+  .meta-bar .tag{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--text-2);background:#fff}
+  .meta-bar .tag.mint{border-color:var(--mint);color:#2E7D32;background:var(--mint-soft)}
+  .meta-bar h1{font-size:14px;margin:0;color:var(--text-1);font-weight:600}
+
+  /* ============ 1440 画布 ============ */
+  .canvas{max-width:1440px;margin:0 auto 48px;background:var(--canvas);border:1px dashed var(--line);border-radius:var(--radius);overflow:hidden;}
+
+  /* ============ 顶部全局栏 ============ */
+  .topbar{height:56px;display:flex;align-items:center;border-bottom:1px solid var(--line);padding:0 24px;background:#fff;}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text-1)}
+  .logo .leaf{width:18px;height:18px;border:1.5px solid var(--mint);border-radius:50% 0 50% 50%;transform:rotate(45deg);}
+  .topbar .search{flex:0 0 360px;margin-left:32px;height:32px;border:1px solid var(--line);border-radius:999px;display:flex;align-items:center;padding:0 12px;color:var(--text-3);background:#fff}
+  .topbar .search .ico{width:14px;height:14px;border:1.2px solid var(--text-3);border-radius:50%;margin-right:8px;position:relative}
+  .topbar .search .ico::after{content:"";position:absolute;width:6px;height:1.2px;background:var(--text-3);right:-4px;bottom:-1px;transform:rotate(45deg)}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:18px;color:var(--text-2)}
+  .bell{width:18px;height:18px;border:1.2px solid var(--text-2);border-radius:6px 6px 8px 8px;position:relative}
+  .bell::after{content:"";position:absolute;left:6px;bottom:-3px;width:6px;height:3px;border:1.2px solid var(--text-2);border-top:none;border-radius:0 0 6px 6px;background:#fff}
+  .avatar{width:30px;height:30px;border-radius:50%;background:var(--fill-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--text-2);font-size:12px}
+
+  /* ============ 主体框架 ============ */
+  .layout{display:flex;min-height:840px}
+  .sidebar{width:240px;border-right:1px solid var(--line);background:#FCFCFC;padding:16px 12px;flex:0 0 240px}
+  .side-section{font-size:11px;color:var(--text-3);padding:12px 12px 6px;letter-spacing:.5px}
+  .side-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);color:var(--text-1);cursor:pointer;border:1px solid transparent;margin-bottom:2px}
+  .side-item .si-ic{width:16px;height:16px;border:1.2px solid var(--text-2);border-radius:4px;flex:0 0 16px}
+  .side-item:hover{background:var(--fill-1)}
+  .side-item.active{background:var(--mint-soft);border-color:#C8E6C9;color:#2E7D32}
+  .side-item.active .si-ic{border-color:var(--mint)}
+  .side-item .badge{margin-left:auto;font-size:10px;color:var(--text-3);border:1px solid var(--line);border-radius:999px;padding:0 6px}
+
+  .main{flex:1;padding:20px 24px 32px;background:#fff}
+  .crumbs{color:var(--text-3);font-size:12px;margin-bottom:14px}
+  .page-title{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .page-title h2{margin:0;font-size:16px;font-weight:600;color:var(--text-1)}
+  .page-title .sub{color:var(--text-3);font-size:12px}
+  .page-title .actions{margin-left:auto;display:flex;gap:8px}
+  .btn{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--text-1);font-size:12px;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:var(--line-strong)}
+  .btn.primary{background:var(--mint-soft);border-color:#C8E6C9;color:#2E7D32}
+  .btn.ghost{background:transparent;color:var(--text-2)}
+
+  /* ============ 通用卡片 / 占位 ============ */
+  .card{border:1px solid var(--line);border-radius:var(--radius);background:#fff;padding:16px}
+  .card .c-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .card .c-title h3{margin:0;font-size:14px;font-weight:600;color:var(--text-1)}
+  .card .c-title .more{color:var(--text-3);font-size:12px}
+  .ph{background:var(--fill-1);border:1px dashed var(--line);border-radius:8px;color:var(--text-3);display:flex;align-items:center;justify-content:center;}
+  .ph.line{height:8px;border-radius:6px;border:none;background:var(--fill-2)}
+  .ph.line.short{width:40%}
+  .ph.line.medium{width:60%}
+  .ph.line.long{width:80%}
+  .grid{display:grid;gap:16px}
+  .row{display:flex;gap:16px}
+
+  /* tab */
+  .tabs{display:flex;gap:4px;border:1px solid var(--line);padding:3px;border-radius:999px;background:#fff;width:fit-content}
+  .tabs .t{padding:4px 14px;border-radius:999px;font-size:12px;color:var(--text-2);cursor:pointer}
+  .tabs .t.active{background:var(--mint-soft);color:#2E7D32}
+
+  /* segment */
+  .segment{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:fit-content}
+  .segment .s{padding:6px 14px;font-size:12px;color:var(--text-2);border-right:1px solid var(--line);cursor:pointer;background:#fff}
+  .segment .s:last-child{border-right:none}
+  .segment .s.active{background:var(--mint-soft);color:#2E7D32}
+
+  /* status */
+  .status{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px}
+  .status::before{content:"";width:6px;height:6px;border-radius:50%}
+  .status.ok{background:var(--mint-soft);color:#2E7D32}.status.ok::before{background:var(--mint)}
+  .status.warn{background:#FFF3E0;color:#EF6C00}.status.warn::before{background:var(--warn)}
+  .status.bad{background:#FCE4EC;color:#C2185B}.status.bad::before{background:var(--pink)}
+  .status.muted{background:var(--fill-1);color:var(--text-2)}.status.muted::before{background:var(--text-3)}
+
+  /* 环形图占位 */
+  .ring{width:88px;height:88px;border-radius:50%;background:conic-gradient(var(--mint) 0 70%, var(--fill-2) 0);display:flex;align-items:center;justify-content:center;position:relative}
+  .ring::after{content:"";position:absolute;inset:10px;border-radius:50%;background:#fff;border:1px solid var(--line)}
+  .ring span{position:relative;z-index:1;font-size:12px;color:var(--text-2)}
+
+  /* 折线 / 柱状 占位 */
+  .chart{height:280px;border:1px dashed var(--line);border-radius:10px;background:
+    repeating-linear-gradient(to right, transparent 0 79px, var(--fill-1) 79px 80px),
+    linear-gradient(#fff,#fff);
+    position:relative;overflow:hidden;}
+  .chart .axis{position:absolute;left:0;right:0;bottom:24px;height:1px;background:var(--line)}
+  .chart .yaxis{position:absolute;top:8px;bottom:24px;left:32px;width:1px;background:var(--line)}
+  .chart svg{position:absolute;inset:8px 16px 24px 32px;width:calc(100% - 48px);height:calc(100% - 32px)}
+  .chart .tip{position:absolute;left:32px;bottom:4px;font-size:11px;color:var(--text-3)}
+  .legend{display:flex;gap:16px;margin-top:8px;color:var(--text-2);font-size:12px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mint);margin-right:6px;vertical-align:middle}
+  .legend i.gray{background:var(--fill-3)}
+
+  /* 列表 */
+  .list .row-item{display:flex;align-items:center;gap:12px;padding:12px 8px;border-bottom:1px dashed var(--line)}
+  .list .row-item:last-child{border-bottom:none}
+  .leaf-ico{width:18px;height:18px;border:1.2px solid var(--mint);border-radius:50% 0 50% 50%;transform:rotate(45deg);flex:0 0 18px}
+  .row-item .name{font-weight:500}
+  .row-item .meta{color:var(--text-3);font-size:12px;margin-left:8px}
+  .row-item .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+  /* 切换页面 */
+  .page{display:none}
+  .page.active{display:block;animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* 历史对比布局 */
+  .compare{display:grid;grid-template-columns:1fr 80px 1fr;gap:16px;align-items:stretch}
+  .compare .col{border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:#fff}
+  .compare .col.left{background:#FCFCFC}
+  .compare .col.right{background:var(--mint-soft);border-color:#C8E6C9}
+  .compare .vs{display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:12px;border:1px dashed var(--line);border-radius:999px}
+  .photo{height:200px;background:var(--fill-1);border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-3);margin-bottom:12px}
+
+  /* 安全列表 */
+  .safe-row{display:flex;align-items:center;gap:14px;padding:14px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:8px;background:#FCFCFC}
+  .safe-row .si{width:18px;height:18px;border:1.2px solid var(--text-2);border-radius:4px;flex:0 0 18px}
+  .safe-row .sn{font-weight:500}
+  .safe-row .sd{color:var(--text-3);font-size:12px}
+  .safe-row .sr{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .switch{width:36px;height:20px;background:var(--fill-3);border-radius:999px;position:relative;cursor:pointer}
+  .switch::after{content:"";position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+  .switch.on{background:var(--mint)}
+  .switch.on::after{left:18px}
+  .btn.warn{color:#EF6C00;border-color:#FFE0B2;background:#FFF8E1}
+
+  /* 报告 */
+  .report-hero{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:#FCFCFC;margin-bottom:16px}
+  .report-hero .ring{width:96px;height:96px}
+  .report-hero h3{margin:0 0 4px}
+  .divider{height:1px;background:var(--mint);opacity:.5;margin:18px 0}
+  .advice{background:var(--mint-soft);border:1px solid #C8E6C9;border-radius:var(--radius);padding:14px}
+  .advice h4{margin:0 0 8px;color:#2E7D32;font-size:13px}
+
+  /* 备注水印 */
+  .canvas::before{content:"低保真原型 LOW-FI";position:fixed;right:8px;bottom:8px;color:var(--text-3);font-size:10px;letter-spacing:1px;opacity:.5;pointer-events:none}
+
+  /* 用户信息卡 */
+  .profile{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:#FCFCFC}
+  .profile .avatar-lg{width:64px;height:64px;border-radius:50%;background:var(--fill-2);border:1px solid var(--line)}
+  .profile .pname{font-size:15px;font-weight:600}
+  .profile .ptag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:11px;color:var(--text-2);margin-right:6px;background:#fff}
+  .profile .right{margin-left:auto;display:flex;gap:8px}
+</style>
+</head>
+<body>
+
+<div class="meta-bar">
+  <h1>头皮检测仪 · Web 数据中台 / 健康档案</h1>
+  <span class="tag">Low-Fi 低保真</span>
+  <span class="tag">1440 桌面端</span>
+  <span class="tag mint">主色：薄荷绿 #81C784</span>
+  <span class="tag">点击左侧导航切换 6 大模块</span>
+</div>
+
+<div class="canvas">
+  <!-- ===== 顶部全局栏 ===== -->
+  <div class="topbar">
+    <div class="logo"><span class="leaf"></span> ScalpCare 数据中台</div>
+    <div class="search"><span class="ico"></span> 搜索：用户 / 报告编号 / 指标</div>
+    <div class="right">
+      <span class="bell"></span>
+      <span>消息</span>
+      <span style="color:var(--text-3)">|</span>
+      <div class="avatar">U</div>
+      <span>张小研</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- ===== 左侧导航 ===== -->
+    <aside class="sidebar">
+      <div class="side-section">健康档案</div>
+      <div class="side-item active" data-page="profile"><span class="si-ic"></span>档案中心<span class="badge">12</span></div>
+      <div class="side-item" data-page="metrics"><span class="si-ic"></span>检测数据标准化</div>
+      <div class="side-item" data-page="trend"><span class="si-ic"></span>趋势分析</div>
+      <div class="side-item" data-page="compare"><span class="si-ic"></span>历史检测对比</div>
+
+      <div class="side-section">报告与隐私</div>
+      <div class="side-item" data-page="report"><span class="si-ic"></span>专业报告</div>
+      <div class="side-item" data-page="security"><span class="si-ic"></span>数据安全</div>
+
+      <div class="side-section">系统</div>
+      <div class="side-item" data-page="settings"><span class="si-ic"></span>偏好设置</div>
+      <div class="side-item" data-page="help"><span class="si-ic"></span>帮助中心</div>
+    </aside>
+
+    <!-- ===== 主内容 ===== -->
+    <main class="main">
+
+      <!-- 1. 档案中心 -->
+      <section class="page active" id="page-profile">
+        <div class="crumbs">健康档案 / 档案中心</div>
+        <div class="page-title">
+          <h2>档案中心</h2>
+          <span class="sub">查看您的基础信息与历史检测记录</span>
+          <div class="actions">
+            <button class="btn ghost">编辑信息</button>
+            <button class="btn primary">+ 新建检测</button>
+          </div>
+        </div>
+
+        <div class="profile" style="margin-bottom:16px">
+          <div class="avatar-lg"></div>
+          <div>
+            <div class="pname">张小研 <span class="status ok" style="margin-left:6px">头皮健康</span></div>
+            <div style="color:var(--text-3);font-size:12px;margin:6px 0">女 · 28岁 · 中性偏油 · 染烫一次/年</div>
+            <div>
+              <span class="ptag">毛囊正常</span>
+              <span class="ptag">轻度油性</span>
+              <span class="ptag">无头屑</span>
+              <span class="ptag">敏感预警</span>
+            </div>
+          </div>
+          <div class="right">
+            <button class="btn">导出档案</button>
+            <button class="btn">分享给医生</button>
+          </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+          <div class="card"><div class="c-title"><h3>头皮油脂</h3><span class="status ok">健康</span></div><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium"></div></div>
+          <div class="card"><div class="c-title"><h3>毛囊密度</h3><span class="status ok">健康</span></div><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium"></div></div>
+          <div class="card"><div class="c-title"><h3>头屑情况</h3><span class="status warn">注意</span></div><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium"></div></div>
+          <div class="card"><div class="c-title"><h3>发质弹性</h3><span class="status ok">健康</span></div><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="c-title"><h3>历史检测记录</h3><span class="more">共 12 条 · 时间倒序</span></div>
+          <div class="list">
+            <div class="row-item"><span class="leaf-ico"></span><span class="name">2026-04-21 检测报告</span><span class="meta">综合评分 86 · 头皮健康</span><div class="right"><span class="status ok">健康</span><button class="btn ghost">查看</button></div></div>
+            <div class="row-item"><span class="leaf-ico"></span><span class="name">2026-03-30 检测报告</span><span class="meta">综合评分 82 · 油脂偏高</span><div class="right"><span class="status warn">注意</span><button class="btn ghost">查看</button></div></div>
+            <div class="row-item"><span class="leaf-ico"></span><span class="name">2026-03-08 检测报告</span><span class="meta">综合评分 78 · 头屑增多</span><div class="right"><span class="status warn">注意</span><button class="btn ghost">查看</button></div></div>
+            <div class="row-item"><span class="leaf-ico"></span><span class="name">2026-02-12 检测报告</span><span class="meta">综合评分 71 · 敏感发红</span><div class="right"><span class="status bad">异常</span><button class="btn ghost">查看</button></div></div>
+            <div class="row-item"><span class="leaf-ico"></span><span class="name">2026-01-20 检测报告</span><span class="meta">综合评分 88 · 整体健康</span><div class="right"><span class="status ok">健康</span><button class="btn ghost">查看</button></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 检测数据标准化 -->
+      <section class="page" id="page-metrics">
+        <div class="crumbs">健康档案 / 检测数据标准化</div>
+        <div class="page-title">
+          <h2>检测数据标准化展示</h2>
+          <span class="sub">单指标一卡，状态色块取代裸数字</span>
+          <div class="actions">
+            <div class="tabs"><div class="t active">最新一次</div><div class="t">本周</div><div class="t">本月</div></div>
+            <button class="btn">导出</button>
+          </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns:repeat(2,1fr)">
+          <!-- 指标卡 ×6 -->
+          <div class="card"><div class="c-title"><h3>头皮油脂</h3><span class="status ok">健康</span></div>
+            <div style="display:flex;gap:16px;align-items:center">
+              <div class="ring"><span>70%</span></div>
+              <div style="flex:1">
+                <div class="ph line long" style="margin-bottom:8px"></div>
+                <div class="ph line medium" style="margin-bottom:8px"></div>
+                <div class="ph line short"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card"><div class="c-title"><h3>毛囊密度</h3><span class="status ok">健康</span></div>
+            <div style="display:flex;gap:16px;align-items:center">
+              <div class="ring" style="background:conic-gradient(var(--mint) 0 80%, var(--fill-2) 0)"><span>80%</span></div>
+              <div style="flex:1"><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium" style="margin-bottom:8px"></div><div class="ph line short"></div></div>
+            </div>
+          </div>
+          <div class="card"><div class="c-title"><h3>头屑指数</h3><span class="status warn">注意</span></div>
+            <div style="display:flex;gap:16px;align-items:center">
+              <div class="ring" style="background:conic-gradient(var(--warn) 0 45%, var(--fill-2) 0)"><span>45%</span></div>
+              <div style="flex:1"><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium" style="margin-bottom:8px"></div><div class="ph line short"></div></div>
+            </div>
+          </div>
+          <div class="card"><div class="c-title"><h3>发质弹性</h3><span class="status ok">健康</span></div>
+            <div style="display:flex;gap:16px;align-items:center">
+              <div class="ring" style="background:conic-gradient(var(--mint) 0 75%, var(--fill-2) 0)"><span>75%</span></div>
+              <div style="flex:1"><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium" style="margin-bottom:8px"></div><div class="ph line short"></div></div>
+            </div>
+          </div>
+          <div class="card"><div class="c-title"><h3>水分含量</h3><span class="status ok">健康</span></div>
+            <div style="display:flex;gap:16px;align-items:center">
+              <div class="ring" style="background:conic-gradient(var(--mint) 0 65%, var(--fill-2) 0)"><span>65%</span></div>
+              <div style="flex:1"><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium" style="margin-bottom:8px"></div><div class="ph line short"></div></div>
+            </div>
+          </div>
+          <div class="card"><div class="c-title"><h3>敏感程度</h3><span class="status bad">异常</span></div>
+            <div style="display:flex;gap:16px;align-items:center">
+              <div class="ring" style="background:conic-gradient(var(--pink) 0 30%, var(--fill-2) 0)"><span>30%</span></div>
+              <div style="flex:1"><div class="ph line long" style="margin-bottom:8px"></div><div class="ph line medium" style="margin-bottom:8px"></div><div class="ph line short"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 趋势分析 -->
+      <section class="page" id="page-trend">
+        <div class="crumbs">健康档案 / 趋势分析</div>
+        <div class="page-title">
+          <h2>趋势分析与可视化</h2>
+          <span class="sub">轻量化折线图，柔和渐变填充</span>
+          <div class="actions">
+            <div class="segment">
+              <div class="s">周</div>
+              <div class="s active">月</div>
+              <div class="s">季</div>
+            </div>
+            <button class="btn">导出图表</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="c-title">
+            <h3>核心指标趋势</h3>
+            <div class="tabs">
+              <div class="t active">综合评分</div>
+              <div class="t">油脂</div>
+              <div class="t">毛囊</div>
+              <div class="t">头屑</div>
+              <div class="t">弹性</div>
+            </div>
+          </div>
+          <div class="chart">
+            <div class="axis"></div><div class="yaxis"></div>
+            <svg viewBox="0 0 600 220" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stop-color="#81C784" stop-opacity=".35"/>
+                  <stop offset="1" stop-color="#81C784" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path d="M0,160 L80,140 L160,150 L240,110 L320,120 L400,80 L480,90 L560,60 L600,70 L600,220 L0,220Z" fill="url(#g1)"/>
+              <path d="M0,160 L80,140 L160,150 L240,110 L320,120 L400,80 L480,90 L560,60 L600,70" fill="none" stroke="#81C784" stroke-width="2"/>
+              <g fill="#81C784"><circle cx="0" cy="160" r="3"/><circle cx="80" cy="140" r="3"/><circle cx="160" cy="150" r="3"/><circle cx="240" cy="110" r="3"/><circle cx="320" cy="120" r="3"/><circle cx="400" cy="80" r="3"/><circle cx="480" cy="90" r="3"/><circle cx="560" cy="60" r="3"/></g>
+              <rect x="320" y="0" width="120" height="220" fill="#E8F5E9" opacity=".5"/>
+            </svg>
+            <div class="tip">浅绿色块：本月明显改善期</div>
+          </div>
+          <div class="legend"><span><i></i>综合评分</span><span><i class="gray"></i>历史均值</span><span style="color:var(--text-3)">单位：分（去数字化展示）</span></div>
+        </div>
+
+        <div class="row">
+          <div class="card" style="flex:1">
+            <div class="c-title"><h3>变化提示</h3><span class="more">本月 vs 上月</span></div>
+            <div class="list">
+              <div class="row-item"><span class="leaf-ico"></span><span class="name">头皮油脂</span><span class="meta">下降，状态更清爽</span><div class="right"><span class="status ok">改善 ↑</span></div></div>
+              <div class="row-item"><span class="leaf-ico"></span><span class="name">毛囊密度</span><span class="meta">基本持平</span><div class="right"><span class="status muted">持平 -</span></div></div>
+              <div class="row-item"><span class="leaf-ico"></span><span class="name">头屑指数</span><span class="meta">略有上升，建议关注</span><div class="right"><span class="status warn">注意 ↓</span></div></div>
+              <div class="row-item"><span class="leaf-ico"></span><span class="name">发质弹性</span><span class="meta">明显改善</span><div class="right"><span class="status ok">改善 ↑</span></div></div>
+            </div>
+          </div>
+          <div class="card" style="flex:1">
+            <div class="c-title"><h3>本月小结</h3><span class="more">轻量化文字</span></div>
+            <div class="ph line long" style="margin:8px 0"></div>
+            <div class="ph line long" style="margin-bottom:8px"></div>
+            <div class="ph line medium" style="margin-bottom:8px"></div>
+            <div class="ph line long" style="margin-bottom:8px"></div>
+            <div class="ph line short"></div>
+            <div style="margin-top:14px"><span class="status ok">健康趋势良好</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 历史对比 -->
+      <section class="page" id="page-compare">
+        <div class="crumbs">健康档案 / 历史检测对比</div>
+        <div class="page-title">
+          <h2>历史检测对比</h2>
+          <span class="sub">同步滚动，左右分栏，变化区域浅绿高亮</span>
+          <div class="actions">
+            <span style="color:var(--text-2);font-size:12px">同步滚动</span>
+            <span class="switch on" id="syncSwitch"></span>
+            <button class="btn">添加对比</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:16px">
+          <div class="card" style="flex:1">
+            <div class="c-title"><h3>选择对比版本</h3></div>
+            <div class="row">
+              <div style="flex:1">
+                <div style="color:var(--text-3);font-size:12px;margin-bottom:6px">基准（左）</div>
+                <div class="btn" style="width:100%;justify-content:space-between">2026-03-08 检测报告 <span style="color:var(--text-3)">▾</span></div>
+              </div>
+              <div style="flex:1">
+                <div style="color:var(--text-3);font-size:12px;margin-bottom:6px">对比（右）</div>
+                <div class="btn primary" style="width:100%;justify-content:space-between">2026-04-21 检测报告 <span style="color:#2E7D32">▾</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare">
+          <div class="col left">
+            <div class="c-title"><h3>2026-03-08</h3><span class="status warn">注意</span></div>
+            <div class="photo">检测部位图片占位</div>
+            <div class="list">
+              <div class="row-item"><span class="name">油脂</span><div class="right"><span class="ph line" style="width:80px"></span><span style="color:var(--text-2)">高</span></div></div>
+              <div class="row-item"><span class="name">毛囊</span><div class="right"><span class="ph line" style="width:80px"></span><span style="color:var(--text-2)">中</span></div></div>
+              <div class="row-item"><span class="name">头屑</span><div class="right"><span class="ph line" style="width:80px"></span><span style="color:var(--text-2)">高</span></div></div>
+              <div class="row-item"><span class="name">弹性</span><div class="right"><span class="ph line" style="width:80px"></span><span style="color:var(--text-2)">中</span></div></div>
+            </div>
+          </div>
+          <div class="vs">VS</div>
+          <div class="col right">
+            <div class="c-title"><h3>2026-04-21</h3><span class="status ok">健康</span></div>
+            <div class="photo">检测部位图片占位</div>
+            <div class="list">
+              <div class="row-item"><span class="name">油脂</span><div class="right"><span class="ph line" style="width:80px;background:var(--mint)"></span><span style="color:#2E7D32">↓ 18%</span></div></div>
+              <div class="row-item"><span class="name">毛囊</span><div class="right"><span class="ph line" style="width:80px;background:var(--mint)"></span><span style="color:#2E7D32">↑ 6%</span></div></div>
+              <div class="row-item"><span class="name">头屑</span><div class="right"><span class="ph line" style="width:80px;background:var(--warn)"></span><span style="color:#EF6C00">↓ 9%</span></div></div>
+              <div class="row-item"><span class="name">弹性</span><div class="right"><span class="ph line" style="width:80px;background:var(--mint)"></span><span style="color:#2E7D32">↑ 12%</span></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 专业报告 -->
+      <section class="page" id="page-report">
+        <div class="crumbs">报告与隐私 / 专业报告</div>
+        <div class="page-title">
+          <h2>专业报告自动生成</h2>
+          <span class="sub">竖向长图文 · 通俗化解读</span>
+          <div class="actions">
+            <button class="btn">分享</button>
+            <button class="btn">打印</button>
+            <button class="btn primary">导出 PDF</button>
+          </div>
+        </div>
+
+        <div class="report-hero">
+          <div class="ring" style="background:conic-gradient(var(--mint) 0 86%, var(--fill-2) 0)"><span>86</span></div>
+          <div style="flex:1">
+            <h3>2026-04-21 头皮健康综合报告</h3>
+            <div style="color:var(--text-3);font-size:12px;margin:4px 0 8px">采样区域：顶部 / 两侧 / 后枕 · 检测设备：ScalpCare Pro</div>
+            <div>
+              <span class="status ok">整体健康</span>
+              <span class="status warn" style="margin-left:6px">头屑需关注</span>
+              <span class="status muted" style="margin-left:6px">建议 4 周后复检</span>
+            </div>
+          </div>
+          <div>
+            <button class="btn">查看历史</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="c-title"><h3>指标解读</h3><span class="more">通俗化文字 · 去数字化</span></div>
+          <div class="grid" style="grid-template-columns:repeat(2,1fr)">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="leaf-ico"></span><strong>头皮油脂</strong><span class="status ok">良好</span></div>
+              <div class="ph line long" style="margin-bottom:6px"></div><div class="ph line medium"></div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="leaf-ico"></span><strong>毛囊密度</strong><span class="status ok">良好</span></div>
+              <div class="ph line long" style="margin-bottom:6px"></div><div class="ph line medium"></div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="leaf-ico"></span><strong>头屑情况</strong><span class="status warn">需关注</span></div>
+              <div class="ph line long" style="margin-bottom:6px"></div><div class="ph line medium"></div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="leaf-ico"></span><strong>发质弹性</strong><span class="status ok">良好</span></div>
+              <div class="ph line long" style="margin-bottom:6px"></div><div class="ph line medium"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="advice">
+          <h4>护理建议</h4>
+          <div class="ph line long" style="background:#fff;margin-bottom:6px"></div>
+          <div class="ph line long" style="background:#fff;margin-bottom:6px"></div>
+          <div class="ph line medium" style="background:#fff"></div>
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <span class="ptag" style="background:#fff">温和清洁</span>
+            <span class="ptag" style="background:#fff">控油洗发水 2次/周</span>
+            <span class="ptag" style="background:#fff">补水头皮精华</span>
+            <span class="ptag" style="background:#fff">睡眠 ≥ 7h</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 数据安全 -->
+      <section class="page" id="page-security">
+        <div class="crumbs">报告与隐私 / 数据安全</div>
+        <div class="page-title">
+          <h2>数据安全与权限管理</h2>
+          <span class="sub">列表式 · 简洁规整</span>
+          <div class="actions">
+            <button class="btn">查看隐私政策</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="c-title"><h3>账户与设备</h3></div>
+          <div class="safe-row">
+            <span class="si"></span>
+            <div><div class="sn">检测数据本地加密</div><div class="sd">所有头皮图像与指标数据在本机加密存储</div></div>
+            <div class="sr"><span class="switch on"></span></div>
+          </div>
+          <div class="safe-row">
+            <span class="si"></span>
+            <div><div class="sn">允许医生查看报告</div><div class="sd">仅经您授权的医生可访问最近报告</div></div>
+            <div class="sr"><span class="switch on"></span></div>
+          </div>
+          <div class="safe-row">
+            <span class="si"></span>
+            <div><div class="sn">设备登录管理</div><div class="sd">查看 / 退出已登录的设备</div></div>
+            <div class="sr"><button class="btn ghost">查看 3 台设备</button></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="c-title"><h3>数据导出与删除</h3></div>
+          <div class="safe-row">
+            <span class="si"></span>
+            <div><div class="sn">导出全部检测数据</div><div class="sd">生成 JSON / PDF 压缩包，便于备份</div></div>
+            <div class="sr"><button class="btn warn">导出</button></div>
+          </div>
+          <div class="safe-row">
+            <span class="si"></span>
+            <div><div class="sn">清除本地缓存</div><div class="sd">不影响云端档案</div></div>
+            <div class="sr"><button class="btn">清除</button></div>
+          </div>
+          <div class="safe-row">
+            <span class="si"></span>
+            <div><div class="sn">删除账号与全部档案</div><div class="sd">该操作不可逆，请谨慎</div></div>
+            <div class="sr"><button class="btn warn">删除</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. 设置 / 8. 帮助（占位，便于侧栏完整） -->
+      <section class="page" id="page-settings">
+        <div class="crumbs">系统 / 偏好设置</div>
+        <div class="page-title"><h2>偏好设置</h2><span class="sub">语言、通知、单位等</span></div>
+        <div class="card"><div class="ph" style="height:240px">设置项占位</div></div>
+      </section>
+      <section class="page" id="page-help">
+        <div class="crumbs">系统 / 帮助中心</div>
+        <div class="page-title"><h2>帮助中心</h2><span class="sub">FAQ 与联系客服</span></div>
+        <div class="card"><div class="ph" style="height:240px">帮助内容占位</div></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+  // 侧边栏切换
+  const items = document.querySelectorAll('.side-item');
+  const pages = document.querySelectorAll('.page');
+  items.forEach(it=>{
+    it.addEventListener('click',()=>{
+      items.forEach(x=>x.classList.remove('active'));
+      it.classList.add('active');
+      const id = 'page-' + it.dataset.page;
+      pages.forEach(p=>p.classList.toggle('active', p.id===id));
+    });
+  });
+
+  // Tabs / Segment 通用切换
+  document.querySelectorAll('.tabs').forEach(group=>{
+    group.querySelectorAll('.t').forEach(t=>{
+      t.addEventListener('click',()=>{
+        group.querySelectorAll('.t').forEach(x=>x.classList.remove('active'));
+        t.classList.add('active');
+      });
+    });
+  });
+  document.querySelectorAll('.segment').forEach(group=>{
+    group.querySelectorAll('.s').forEach(t=>{
+      t.addEventListener('click',()=>{
+        group.querySelectorAll('.s').forEach(x=>x.classList.remove('active'));
+        t.classList.add('active');
+      });
+    });
+  });
+
+  // Switch
+  document.querySelectorAll('.switch').forEach(sw=>{
+    sw.addEventListener('click',()=>sw.classList.toggle('on'));
+  });
+</script>
+</body>
+</html>

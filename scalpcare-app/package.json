@@ -1,0 +1,36 @@
+{
+  "name": "scalpcare-app",
+  "version": "1.0.0",
+  "description": "ScalpCare 头皮检测仪 APP（Capacitor 工程，可打包为 iOS/Android 原生 APP，浏览器中作为 PWA 运行）",
+  "private": true,
+  "scripts": {
+    "dev": "npx http-server www -p 5173 -c-1 -o",
+    "serve": "npx http-server www -p 5173 -c-1",
+    "build": "echo 'Static project, www/ is the build output.'",
+    "cap:init": "cap init ScalpCare com.scalpcare.app --web-dir=www",
+    "cap:add:ios": "cap add ios",
+    "cap:add:android": "cap add android",
+    "cap:sync": "cap sync",
+    "cap:open:ios": "cap open ios",
+    "cap:open:android": "cap open android",
+    "cap:run:ios": "cap run ios",
+    "cap:run:android": "cap run android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/camera": "^6.0.0",
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/ios": "^6.1.0",
+    "@capacitor/preferences": "^6.0.0",
+    "@capacitor/share": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0",
+    "@capacitor/toast": "^6.0.0",
+    "@capacitor-community/bluetooth-le": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0",
+    "http-server": "^14.1.1"
+  }
+}

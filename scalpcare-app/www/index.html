@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#19b7ad" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ScalpCare" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.svg" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>ScalpCare 头皮检测仪</title>
+</head>
+<body>
+  <div class="stage">
+    <div class="device">
+      <div id="screen" class="screen"></div>
+    </div>
+  </div>
+  <div class="stage-tip">📱 ScalpCare · 已接入真实蓝牙 / 相机能力，不支持时自动 Mock</div>
+  <div class="env-badge" id="envBadge">环境检测中…</div>
+
+  <!-- Capacitor 运行时（在 cap sync 后由原生注入；浏览器中加载失败也不影响功能） -->
+  <script src="capacitor.js" onerror="this.remove()"></script>
+
+  <script src="platform.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // PWA Service Worker 注册
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

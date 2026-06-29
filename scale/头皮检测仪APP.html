@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ScalpCare 头皮检测仪 APP</title>
+<style>
+  :root{
+    --ink:#102d35; --sub:#627780; --muted:#93a4aa;
+    --pri:#19b7ad; --pri2:#55d9c9; --pri-d:#087f7a;
+    --blue:#3d7bff; --orange:#ff9f2e; --red:#f05a5a;
+    --line:rgba(18,66,76,.08); --shadow:0 22px 60px rgba(18,82,91,.14);
+    --soft:0 10px 28px rgba(14,112,120,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;font-family:Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);
+    background:radial-gradient(circle at 8% 5%,rgba(25,183,173,.18),transparent 24%),
+               radial-gradient(circle at 88% 4%,rgba(61,123,255,.15),transparent 24%),
+               linear-gradient(135deg,#f8ffff 0%,#ecfaf8 52%,#f5fbff 100%);}
+  .stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .device{width:375px;height:812px;border-radius:42px;padding:10px;background:linear-gradient(145deg,#173b44,#071f25);box-shadow:0 26px 50px rgba(7,33,39,.24);position:relative;}
+  .screen{position:relative;height:100%;border-radius:34px;overflow:hidden;background:linear-gradient(180deg,#f8ffff 0%,#f2fbfa 55%,#ffffff 100%);}
+  .screen.dark{background:radial-gradient(circle at 50% 30%,rgba(46,238,220,.18),transparent 30%),linear-gradient(180deg,#08272e 0%,#03181e 100%);color:#fff;}
+  .notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:108px;height:27px;border-radius:0 0 18px 18px;background:#071f25;z-index:5;}
+  .status{position:relative;z-index:6;display:flex;justify-content:space-between;padding:14px 26px 8px;font-size:11px;font-weight:700;color:rgba(16,45,53,.78);}
+  .dark .status{color:rgba(255,255,255,.82);}
+  .nav{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:8px 22px 14px;}
+  .nav-title{font-size:17px;font-weight:900;letter-spacing:-.2px;}
+  .icon-btn{width:34px;height:34px;border-radius:14px;display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.92);box-shadow:0 8px 18px rgba(15,87,96,.08);font-weight:900;cursor:pointer;}
+  .dark .icon-btn{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.12);}
+  .body{position:absolute;left:0;right:0;top:74px;bottom:0;overflow-y:auto;padding:0 22px 96px;-webkit-overflow-scrolling:touch;}
+  .body::-webkit-scrollbar{display:none;}
+
+  .hero{position:relative;padding:22px;border-radius:28px;color:#fff;overflow:hidden;
+    background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.34),transparent 18%),
+               linear-gradient(135deg,#17b8ae 0%,#2dd8c5 52%,#3d7bff 125%);
+    box-shadow:0 20px 34px rgba(25,183,173,.25);}
+  .hero::after{content:"";position:absolute;right:-34px;bottom:-48px;width:150px;height:150px;border-radius:50%;border:22px solid rgba(255,255,255,.16);}
+  .hero h2{margin:0 0 7px;font-size:24px;}
+  .hero p{margin:0;opacity:.86;font-size:12px;line-height:1.6;}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .small{font-size:12px;color:var(--muted);line-height:1.55;}
+  .more{color:var(--pri-d);font-size:12px;font-weight:800;cursor:pointer;}
+
+  .card{border-radius:22px;padding:16px;background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.95);box-shadow:var(--soft);backdrop-filter:blur(16px);margin-top:14px;}
+  .card.flat{box-shadow:none;border:1px solid var(--line);background:#fff;}
+  .card.alert{background:#fff6f6;border-color:rgba(240,90,90,.22);color:#c54343;}
+  .card.warn{background:#fff8ec;border-color:rgba(255,159,46,.26);color:#b96508;}
+  .card.blue{background:#f2f6ff;border-color:rgba(61,123,255,.18);color:#245cd6;}
+  .card.green{background:#effbf8;border-color:rgba(25,183,173,.22);color:var(--pri-d);}
+  .section-hd{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px;font-size:14px;font-weight:900;color:#173f48;}
+
+  .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:18px;border:none;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-weight:900;box-shadow:0 14px 26px rgba(25,183,173,.24);cursor:pointer;font-size:15px;}
+  .btn.secondary{background:#edf6f7;color:var(--pri-d);box-shadow:none;}
+  .btn.disabled{background:#e8eff1;color:#9bacb2;box-shadow:none;cursor:not-allowed;}
+  .btn.danger{background:#fff0f0;color:var(--red);box-shadow:none;}
+
+  .device-item{display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:20px;background:#fff;border:1px solid var(--line);margin-top:10px;}
+  .device-item strong{display:block;font-size:14px;color:var(--ink);margin-bottom:4px;}
+  .device-item span{font-size:12px;color:var(--sub);}
+  .signal{display:flex;align-items:flex-end;gap:3px;height:18px;}
+  .signal i{width:4px;border-radius:4px;background:var(--pri);}
+  .signal i:nth-child(1){height:7px}.signal i:nth-child(2){height:11px}.signal i:nth-child(3){height:15px}
+  .chip{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 12px;border-radius:999px;background:rgba(25,183,173,.10);color:var(--pri-d);font-size:12px;font-weight:900;cursor:pointer;}
+  .chip.solid{background:var(--pri);color:#fff;}
+  .chip.red{background:rgba(240,90,90,.12);color:var(--red);}
+  .chip.warn{background:rgba(255,159,46,.16);color:#b96508;}
+
+  .avatar{width:44px;height:44px;border-radius:16px;background:linear-gradient(135deg,#dcfffa,#dfe9ff);display:grid;place-items:center;color:var(--pri-d);font-weight:900;}
+
+  .report-item{display:grid;grid-template-columns:50px 1fr auto;gap:12px;align-items:center;padding:12px;border-radius:18px;background:#fff;border:1px solid var(--line);margin-top:10px;cursor:pointer;}
+  .report-item strong{display:block;font-size:14px;color:var(--ink);margin-bottom:4px;}
+  .report-item span{font-size:12px;color:var(--sub);}
+  .thumb{height:50px;border-radius:16px;border:1px solid rgba(25,183,173,.12);
+    background:radial-gradient(circle at 50% 42%,rgba(25,183,173,.22),transparent 26%),
+               radial-gradient(circle at 35% 64%,rgba(61,123,255,.16),transparent 22%),
+               linear-gradient(135deg,#f0fbfa,#ffffff);}
+
+  .tabbar{position:absolute;left:22px;right:22px;bottom:18px;height:62px;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;border-radius:24px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 34px rgba(13,68,78,.12);backdrop-filter:blur(16px);text-align:center;color:var(--muted);font-size:11px;font-weight:800;z-index:4;}
+  .tabbar div{cursor:pointer;}
+  .tabbar .active{color:var(--pri-d);}
+  .tabbar b{display:block;font-size:18px;margin-bottom:2px;}
+
+  .preview{position:relative;height:340px;border-radius:28px;margin-top:12px;overflow:hidden;
+    background:radial-gradient(circle at 48% 45%,rgba(19,68,55,.50) 0 5%,transparent 6%),
+               radial-gradient(circle at 54% 40%,rgba(19,68,55,.32) 0 4%,transparent 5%),
+               radial-gradient(circle at 34% 63%,rgba(19,68,55,.24) 0 4%,transparent 5%),
+               radial-gradient(circle at 66% 70%,rgba(19,68,55,.30) 0 4%,transparent 5%),
+               linear-gradient(135deg,#e4f3ed,#f6faf7 42%,#d7ebe5);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),var(--soft);}
+  .preview .badge{position:absolute;left:18px;top:18px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.78);color:#327269;font-size:12px;font-weight:900;backdrop-filter:blur(12px);}
+  .preview .flash{position:absolute;right:18px;top:18px;width:42px;height:42px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.82);box-shadow:var(--soft);color:var(--orange);font-weight:900;cursor:pointer;}
+  .preview.blur{filter:blur(1.4px);opacity:.85;}
+
+  .controls{display:flex;align-items:center;justify-content:space-between;margin-top:18px;}
+  .capture{width:74px;height:74px;border-radius:50%;border:7px solid #fff;background:linear-gradient(135deg,var(--pri),var(--pri2));box-shadow:0 14px 28px rgba(25,183,173,.32);cursor:pointer;}
+  .ctrl-btn{width:90px;height:46px;border-radius:18px;display:grid;place-items:center;background:#edf6f7;color:var(--pri-d);font-weight:900;font-size:13px;cursor:pointer;}
+  .ctrl-btn.disabled{background:#e8eff1;color:#9bacb2;cursor:not-allowed;}
+  .dark .ctrl-btn{background:rgba(255,255,255,.14);color:#dffdfa;}
+  .dark .ctrl-btn.disabled{background:rgba(255,255,255,.06);color:rgba(255,255,255,.36);}
+
+  .progress-ring{width:176px;height:176px;margin:64px auto 22px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pri) 0% var(--p,0%),#e4f4f2 var(--p,0%) 100%);box-shadow:0 16px 36px rgba(25,183,173,.2);transition:background .3s linear;}
+  .progress-ring span{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--pri-d);font-size:34px;font-weight:1000;}
+
+  .score-card{display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center;padding:14px;border-radius:20px;background:#fff;border:1px solid var(--line);margin-top:10px;}
+  .score{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--pri-d);font-size:20px;font-weight:1000;background:conic-gradient(var(--pri) 0% var(--p,72%),#e5f4f2 var(--p,72%) 100%);}
+  .score b{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;background:#fff;font-weight:1000;}
+
+  .field{padding:14px 16px;border-radius:18px;background:#fff;border:1px solid var(--line);color:var(--ink);margin-top:12px;font-size:14px;width:100%;outline:none;font-family:inherit;}
+  .field::placeholder{color:var(--muted);}
+  textarea.field{height:140px;resize:none;}
+  .filter{display:flex;gap:8px;margin:8px 0 12px;}
+
+  .empty-state{height:172px;border-radius:26px;display:grid;place-items:center;text-align:center;color:var(--sub);background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(236,248,247,.8));border:1px dashed rgba(25,183,173,.25);}
+
+  .logo-mark{width:108px;height:108px;border-radius:34px;margin:170px auto 24px;display:grid;place-items:center;color:#fff;font-weight:1000;font-size:25px;
+    background:radial-gradient(circle at 68% 28%,rgba(255,255,255,.8),transparent 16%),linear-gradient(135deg,var(--pri),var(--blue));
+    box-shadow:0 22px 44px rgba(25,183,173,.28);}
+
+  .splash-text{text-align:center;color:#fff;}
+  .splash-text h2{margin:0 0 8px;font-size:28px;}
+  .splash-text p{opacity:.78;line-height:1.7;font-size:13px;margin:0;}
+
+  /* modal */
+  .overlay{position:absolute;inset:0;background:rgba(8,32,38,.34);z-index:20;display:flex;align-items:center;justify-content:center;padding:30px;backdrop-filter:blur(2px);}
+  .overlay.hide{display:none;}
+  .modal{width:100%;padding:24px;border-radius:30px;background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.94);box-shadow:0 24px 60px rgba(14,52,60,.22);text-align:center;}
+  .modal h3{margin:0 0 10px;font-size:21px;color:var(--ink);}
+  .modal p{margin:0 0 18px;color:var(--sub);line-height:1.65;font-size:14px;}
+
+  /* toast */
+  .toast{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(15,40,46,.92);color:#fff;padding:10px 18px;border-radius:18px;font-size:13px;z-index:30;box-shadow:0 10px 24px rgba(0,0,0,.28);opacity:0;transition:opacity .25s,bottom .25s;pointer-events:none;}
+  .toast.show{opacity:1;bottom:140px;}
+
+  .stage-tip{position:fixed;left:24px;bottom:18px;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);color:var(--sub);font-size:12px;backdrop-filter:blur(12px);box-shadow:var(--soft);}
+  .link{color:var(--pri-d);font-weight:800;cursor:pointer;}
+
+  @media (max-width:420px){
+    .device{width:100vw;height:100vh;border-radius:0;padding:0;}
+    .screen{border-radius:0;}
+    .stage{padding:0;}
+    .stage-tip{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="device">
+    <div id="screen" class="screen"></div>
+  </div>
+</div>
+<div class="stage-tip">📱 ScalpCare 原型 · 全部交互可点击体验，蓝牙/相机为 Mock</div>
+
+<script>
+/* ========= Store ========= */
+const Store = {
+  user: { name: '未命名用户', avatar: 'M' },
+  device: null, // { name, battery, signal }
+  scanning: false,
+  permissions: { bluetooth:false, camera:false, album:false },
+  capture: null, // base64 / mock
+  reportProgress: 0,
+  reports: [
+    { id:'r3', date:'04-20 09:12', label:'核心等级：较差', summary:'油脂偏多、毛囊堵塞', oil:8, follicle:5, dandruff:7, hair:6, advice:'减少油腻饮食、提升清洁频率，必要时使用控油洗发水。' },
+    { id:'r2', date:'昨天 10:30', label:'核心等级：良好', summary:'整体健康、轻度干燥', oil:4, follicle:8, dandruff:3, hair:8, advice:'保持当前作息与清洁习惯即可。' },
+    { id:'r1', date:'今天 14:20', label:'核心等级：一般', summary:'油脂偏多，注意清洁', oil:7, follicle:6, dandruff:4, hair:7, advice:'减少油腻饮食，保持规律清洁；建议仅供参考。' },
+  ],
+  currentReportId: null,
+  pendingDelete: null,
+  filter: '近7天',
+};
+
+/* persist (best-effort) */
+try{ const s=localStorage.getItem('scalpcare'); if(s){ Object.assign(Store, JSON.parse(s)); } }catch(e){}
+function persist(){ try{ localStorage.setItem('scalpcare', JSON.stringify(Store)); }catch(e){} }
+
+/* ========= Router ========= */
+const Pages = {};
+function go(hash){ location.hash = '#' + hash; }
+function render(){
+  const h = (location.hash || '#splash').slice(1);
+  const [name, ...args] = h.split('/');
+  const fn = Pages[name] || Pages.home;
+  document.getElementById('screen').innerHTML = '';
+  const html = fn(args);
+  document.getElementById('screen').innerHTML = html;
+  document.getElementById('screen').className = 'screen' + (Pages[name+'_dark'] ? ' dark' : '');
+  if(Pages[name+'_after']) Pages[name+'_after'](args);
+  // Re-bind delegated handlers (already global)
+}
+window.addEventListener('hashchange', render);
+
+/* ========= UI helpers ========= */
+function statusbar(dark=false){
+  return `<div class="notch"></div>
+  <div class="status"><span>9:41</span><span>●●● ${Store.device?Store.device.battery+'%':'100%'}</span></div>`;
+}
+function nav(title, opts={}){
+  const back = opts.back ? `<div class="icon-btn" onclick="history.back()">‹</div>` : `<div style="width:34px"></div>`;
+  const right = opts.right ? `<div class="icon-btn" onclick="${opts.rightAction||''}">${opts.right}</div>` : `<div style="width:34px"></div>`;
+  return `<div class="nav">${back}<div class="nav-title">${title}</div>${right}</div>`;
+}
+function tabbar(active){
+  const t = (k,i,l) => `<div class="${active===k?'active':''}" onclick="go('${k}')"><b>${i}</b>${l}</div>`;
+  return `<div class="tabbar">${t('home','⌂','首页')}${t('history','◷','报告')}${t('settings','◎','我的')}</div>`;
+}
+function toast(msg){
+  const old = document.querySelector('.toast'); if(old) old.remove();
+  const el = document.createElement('div'); el.className='toast'; el.textContent=msg;
+  document.querySelector('.screen').appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>{ el.classList.remove('show'); setTimeout(()=>el.remove(),300); }, 1800);
+}
+
+/* ========= Pages ========= */
+Pages.splash = ()=>`
+  ${statusbar(true)}
+  <div class="logo-mark">SC</div>
+  <div class="splash-text">
+    <h2>ScalpCare</h2>
+    <p>AI 头皮健康检测助手<br/>连接设备，洞察头皮状态</p>
+  </div>
+  <div style="position:absolute;left:22px;right:22px;bottom:60px;">
+    <div class="btn" onclick="go('permission')">进入应用</div>
+  </div>`;
+Pages.splash_dark = true;
+
+Pages.permission = ()=>`
+  ${statusbar()}${nav('权限说明')}
+  <div class="body">
+    <div class="hero"><h2>开启检测所需权限</h2><p>仅申请必要权限，检测数据默认保存在本地。</p></div>
+    ${permItem('bluetooth','蓝牙权限','用于连接头皮检测仪')}
+    ${permItem('camera','相机权限','用于图像采集辅助')}
+    ${permItem('album','相册权限','用于保存报告图片')}
+    <div class="card flat small">拒绝权限后，可前往系统设置手动开启。</div>
+    <div class="btn" style="margin-top:18px" onclick="go(Store.device?'home':'connect')">我知道了，继续</div>
+  </div>`;
+function permItem(k,t,s){
+  const on = Store.permissions[k];
+  return `<div class="device-item">
+    <div><strong>${t}</strong><span>${s}</span></div>
+    <div class="chip ${on?'solid':''}" onclick="grant('${k}')">${on?'已开启':'去开启'}</div>
+  </div>`;
+}
+function grant(k){ Store.permissions[k]=true; persist(); render(); toast('权限已开启'); }
+
+Pages.connect = ()=>{
+  const list = ScanList();
+  return `${statusbar()}${nav('连接设备',{back:true,right:'↻',rightAction:"rescan()"})}
+  <div class="body">
+    <div class="card blue row">
+      <div><strong>${Store.scanning?'正在搜索设备...':'扫描已完成'}</strong>
+        <div class="small">3 秒内发现附近检测仪</div></div>
+      <div class="chip">${Store.scanning?'扫描中':'已停止'}</div>
+    </div>
+    <div class="section-hd">可连接设备 <span class="more">${list.length} 台</span></div>
+    ${list.map(d=>`<div class="device-item">
+      <div><strong>${d.name}</strong><span>${d.signal} · 指定型号</span></div>
+      ${d.signal.includes('强')?`<div class="signal"><i></i><i></i><i></i></div>`:''}
+      <div class="chip" onclick="tryConnect('${d.name}','${d.signal}')">连接</div>
+    </div>`).join('')}
+    <div class="section-hd">历史连接</div>
+    <div class="device-item">
+      <div><strong>Scalp-Detector A0</strong><span>上次连接：昨天</span></div>
+      <div class="more" onclick="toast('已删除历史连接')">删除</div>
+    </div>
+    <div class="card flat small">仅支持指定型号设备，非指定设备不可连接。</div>
+  </div>`;
+};
+function ScanList(){
+  return [
+    { name:'Scalp-Detector A1', signal:'信号强' },
+    { name:'Scalp-Detector B2', signal:'信号中' },
+    { name:'Scalp-Detector C3', signal:'信号弱' },
+  ];
+}
+function rescan(){ Store.scanning=true; render(); setTimeout(()=>{ Store.scanning=false; render(); toast('扫描完成'); }, 1500); }
+function tryConnect(name, signal){
+  if(signal.includes('弱')){
+    showModal({
+      title:'连接失败',
+      content:'请检查设备是否开机、距离是否过远，或重新尝试连接。',
+      buttons:[{text:'取消',kind:'secondary'},{text:'重新连接',action:()=>{ hideModal(); tryConnect(name,'信号中'); }}]
+    });
+    return;
+  }
+  Store.device = { name, battery: 82, signal };
+  persist();
+  toast('连接成功');
+  setTimeout(()=>go('home'), 600);
+}
+
+Pages.home = ()=>{
+  const connected = !!Store.device;
+  return `${statusbar()}<div class="nav"><div class="nav-title">头皮检测</div><div class="icon-btn" onclick="go('settings')">⚙</div></div>
+  <div class="body">
+    ${connected ? `
+      <div class="hero">
+        <div class="row"><div><h2>设备已连接</h2><p>${Store.device.name} · 电量 ${Store.device.battery}% · 数据同步完成</p></div><span style="font-size:36px">◌</span></div>
+      </div>
+      <div class="card row">
+        <div class="row"><div class="avatar">${Store.user.avatar}</div><div><strong>${Store.user.name}</strong><div class="small">今日适合完成一次检测</div></div></div>
+        <div class="more" onclick="editName()">编辑</div>
+      </div>
+      <div class="card warn">头皮油脂偏多，建议注意日常清洁与饮食。</div>
+      <div class="btn" onclick="go('camera')">开始检测</div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card blue" onclick="go('history')"><strong>历史报告</strong><div class="small">最近 ${Store.reports.length} 次</div></div>
+        <div class="card flat" onclick="toast('健康建议已生成')"><strong>健康建议</strong><div class="small">已生成</div></div>
+      </div>
+      <div class="section-hd">最近报告 <span class="more" onclick="go('history')">查看全部</span></div>
+      ${Store.reports.slice(-2).reverse().map(r=>`<div class="report-item" onclick="openReport('${r.id}')">
+        <div class="thumb"></div><div><strong>${r.date}</strong><span>${r.label}</span></div><span>›</span>
+      </div>`).join('')}
+    ` : `
+      <div class="card alert row"><strong>未连接设备</strong><div class="chip red" onclick="go('connect')">去连接</div></div>
+      <div class="card row">
+        <div class="row"><div class="avatar">${Store.user.avatar}</div><div><strong>${Store.user.name}</strong><div class="small">完成首次检测解锁建议</div></div></div>
+      </div>
+      <div class="empty-state"><div><strong>请连接头皮检测仪</strong><br/><span class="small">连接后即可开始头皮采集</span></div></div>
+      <div class="btn disabled" onclick="toast('请先连接设备')">开始检测</div>
+      <div class="card blue" onclick="go('history')"><strong>历史报告</strong><div class="small">可查看本地历史检测记录</div></div>
+    `}
+  </div>
+  ${tabbar('home')}`;
+};
+function editName(){
+  const n = prompt('输入用户名', Store.user.name);
+  if(n && n.trim()){ Store.user.name = n.trim(); Store.user.avatar = n.trim().charAt(0).toUpperCase(); persist(); render(); }
+}
+
+Pages.camera = ()=>{
+  const has = !!Store.capture;
+  return `${statusbar(true)}${nav(has?'确认图像':'拍摄检测',{back:true})}
+  <div class="body">
+    <div class="card" style="background:rgba(255,255,255,.12);color:#dffdfa;border-color:rgba(255,255,255,.12)">
+      ${has?'拍摄完成：图像清晰，可确认检测':'请将检测仪贴近头皮，保持稳定'}
+    </div>
+    <div class="preview"><div class="badge">${has?'已采集图像':'实时头皮影像'}</div><div class="flash" onclick="toast('闪光灯已开启')">⚡</div></div>
+    <div class="controls">
+      <div class="ctrl-btn ${has?'':'disabled'}" onclick="${has?"retake()":"toast('请先拍摄')"}">重拍</div>
+      <div class="capture" onclick="doCapture()"></div>
+      <div class="ctrl-btn ${has?'':'disabled'}" onclick="${has?"confirmCapture()":"toast('请先拍摄')"}">确认</div>
+    </div>
+    <div class="small" style="text-align:center;margin-top:16px;color:rgba(255,255,255,.6)">双击放大 · 双指缩放 · 设备响应 ≤ 1 秒</div>
+  </div>`;
+};
+Pages.camera_dark = true;
+function doCapture(){
+  // 80% 概率成功，20% 拍摄异常
+  if(Math.random() < 0.18){
+    showModal({title:'图像不清晰',content:'请重新对准头皮并保持稳定，必要时开启闪光灯。',buttons:[{text:'重新拍摄',action:hideModal}]});
+    return;
+  }
+  Store.capture = 'mock-' + Date.now();
+  toast('拍摄完成'); render();
+}
+function retake(){ Store.capture=null; render(); }
+function confirmCapture(){ Store.reportProgress=0; go('analyzing'); }
+
+Pages.analyzing = ()=>{
+  return `${statusbar()}${nav('生成报告')}
+  <div class="body" style="text-align:center">
+    <div class="progress-ring" id="ring"><span id="ringText">0%</span></div>
+    <h2 style="margin:0 0 8px">正在解析头皮图像</h2>
+    <p class="small">请保持设备连接稳定，报告将在 10 秒内生成。</p>
+    <div class="card blue" style="text-align:left"><strong>解析项目</strong>
+      <div class="small">油脂分泌、毛囊状态、头屑数量、发质损伤</div></div>
+  </div>`;
+};
+Pages.analyzing_after = ()=>{
+  let p = 0;
+  const ring = document.getElementById('ring');
+  const txt = document.getElementById('ringText');
+  const timer = setInterval(()=>{
+    p += 6 + Math.random()*8;
+    if(p >= 100){ p=100; clearInterval(timer); setTimeout(genReport, 400); }
+    if(ring){ ring.style.setProperty('--p', p+'%'); txt.textContent = Math.floor(p)+'%'; }
+  }, 250);
+};
+function genReport(){
+  const oil = 4 + Math.floor(Math.random()*6);
+  const fol = 4 + Math.floor(Math.random()*6);
+  const dan = 2 + Math.floor(Math.random()*7);
+  const hair = 5 + Math.floor(Math.random()*5);
+  const avg = (oil>=7?'一般':(oil<=4?'良好':'一般'));
+  const id = 'r' + Date.now();
+  const d = new Date(); const date = `今天 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const r = { id, date, label:'核心等级：'+avg, summary: oil>6?'油脂偏多、注意清洁':'整体健康，请保持习惯', oil, follicle:fol, dandruff:dan, hair, advice: oil>6?'减少油腻饮食、保持规律清洁；建议仅供参考。':'保持当前作息与清洁习惯，定期检测。' };
+  Store.reports.push(r);
+  Store.currentReportId = id;
+  Store.capture = null;
+  persist();
+  go('report/'+id);
+}
+
+Pages.report = (args)=>{
+  const id = args[0] || Store.currentReportId || (Store.reports[Store.reports.length-1]&&Store.reports[Store.reports.length-1].id);
+  const r = Store.reports.find(x=>x.id===id) || Store.reports[Store.reports.length-1];
+  if(!r) return Pages.history();
+  return `${statusbar()}${nav('检测报告',{back:true,right:'↗',rightAction:"toast('已分享报告')"})}
+  <div class="body">
+    <div class="card blue"><strong>${r.date}</strong><div class="small">${Store.device?Store.device.name:'A1'} · 头皮整体 · 本地保存</div></div>
+    <div class="preview" style="height:140px"><div class="badge">采集影像</div></div>
+    ${scoreCard(r.oil,'油脂分泌：'+(r.oil>=7?'偏多':r.oil<=4?'正常':'一般'),'油脂'+(r.oil>=7?'旺盛，易堵塞毛囊':'分泌平稳'))}
+    ${scoreCard(r.follicle,'毛囊状态：'+(r.follicle>=7?'良好':'一般'),'毛囊'+(r.follicle>=7?'通畅':'存在轻微堵塞风险'))}
+    ${scoreCard(r.dandruff,'头屑数量：'+(r.dandruff<=3?'少':'偏多'),'头皮'+(r.dandruff<=3?'清洁状态良好':'代谢偏快'))}
+    ${scoreCard(r.hair,'发质损伤：'+(r.hair>=7?'轻微':'中等'),'整体'+(r.hair>=7?'有韧性':'需注意修复'))}
+    <div class="card warn"><strong>健康建议</strong><div class="small">${r.advice}</div></div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="btn secondary" onclick="toast('已保存到相册')">保存图片</div>
+      <div class="btn" onclick="toast('已分享报告')">分享报告</div>
+    </div>
+  </div>`;
+};
+function scoreCard(n,t,s){
+  const p = Math.min(100, n*10) + '%';
+  return `<div class="score-card">
+    <div class="score" style="--p:${p}"><b>${n}</b></div>
+    <div><strong>${t}</strong><div class="small">${s}</div></div>
+  </div>`;
+}
+
+Pages.history = ()=>{
+  const list = Store.reports.slice().reverse();
+  const fil = ['近7天','近30天','全部'];
+  return `${statusbar()}${nav('历史报告',{back:true,right:'⌕',rightAction:"toast('搜索报告')"})}
+  <div class="body">
+    <div class="filter">${fil.map(f=>`<div class="chip ${Store.filter===f?'solid':''}" onclick="setFilter('${f}')">${f}</div>`).join('')}</div>
+    ${list.length?list.map(r=>`<div class="report-item" onclick="openReport('${r.id}')" oncontextmenu="askDelete(event,'${r.id}')">
+      <div class="thumb"></div><div><strong>${r.date}</strong><span>${r.label}</span></div>
+      <div onclick="event.stopPropagation();askDelete(null,'${r.id}')" style="color:var(--red);font-weight:800">删除</div>
+    </div>`).join(''):`<div class="empty-state"><div><strong>暂无历史报告</strong><br/><span class="small">完成一次检测后会自动保存</span></div></div>`}
+    <div class="card flat small">长按报告项可删除；最多保存 100 条，超出后会提示用户。</div>
+  </div>
+  ${tabbar('history')}`;
+};
+function setFilter(f){ Store.filter=f; render(); }
+function openReport(id){ Store.currentReportId=id; go('report/'+id); }
+function askDelete(e,id){
+  if(e) e.preventDefault();
+  Store.pendingDelete = id;
+  showModal({
+    title:'删除报告？',
+    content:'删除后不可恢复，是否确认删除该检测报告？',
+    buttons:[
+      {text:'取消',kind:'secondary',action:hideModal},
+      {text:'确认删除',kind:'danger',action:()=>{ Store.reports = Store.reports.filter(r=>r.id!==Store.pendingDelete); Store.pendingDelete=null; persist(); hideModal(); render(); toast('已删除'); }}
+    ]
+  });
+}
+
+Pages.settings = ()=>{
+  const d = Store.device;
+  return `${statusbar()}${nav('设置',{back:true})}
+  <div class="body">
+    ${d?`<div class="card green row"><div><strong>${d.name}</strong><div class="small">已连接 · 电量 ${d.battery}%</div></div><div class="chip">正常</div></div>`:`<div class="card alert row"><strong>未连接设备</strong><div class="chip red" onclick="go('connect')">去连接</div></div>`}
+    ${settingItem('蓝牙设置','›',"go('connect')")}
+    ${settingItem('APP 版本','V1.0 ›',"toast('当前已是最新版本')")}
+    ${settingItem('帮助中心','›',"go('faq')")}
+    ${settingItem('反馈建议','›',"go('feedback')")}
+    ${settingItem('关于我们','›',"toast('ScalpCare © 2026')")}
+    ${d?`<div class="btn danger" style="margin-top:18px" onclick="disconnect()">断开连接</div>`:''}
+  </div>
+  ${tabbar('settings')}`;
+};
+function settingItem(t,a,act){ return `<div class="device-item" onclick="${act}"><strong>${t}</strong><span>${a}</span></div>`; }
+function disconnect(){
+  showModal({title:'断开当前连接？',content:'断开后需要重新搜索并连接设备才可继续检测。',
+    buttons:[{text:'取消',kind:'secondary',action:hideModal},{text:'确认断开',kind:'danger',action:()=>{ Store.device=null; persist(); hideModal(); render(); toast('已断开'); }}]});
+}
+
+Pages.faq = ()=>{
+  const qs = ['蓝牙连接失败怎么办？','报告生成失败怎么办？','如何提高拍摄清晰度？','报告数据保存在哪里？','长时间未使用如何保养？'];
+  return `${statusbar()}${nav('帮助中心',{back:true})}
+  <div class="body">
+    <input class="field" placeholder="搜索问题：蓝牙连接、报告生成、拍摄失败..." />
+    <div class="section-hd">常见问题</div>
+    ${qs.map(q=>`<div class="device-item" onclick="toast('展开问题详情')"><strong>${q}</strong><span>›</span></div>`).join('')}
+    <div class="card blue" onclick="go('feedback')"><strong>仍未解决？</strong><div class="small">前往反馈建议提交问题。</div></div>
+  </div>`;
+};
+
+Pages.feedback = ()=>`${statusbar()}${nav('反馈建议',{back:true})}
+  <div class="body">
+    <input class="field" id="fbType" placeholder="问题类型：连接问题 / 报告问题 / 功能建议" />
+    <textarea class="field" id="fbContent" placeholder="请描述你遇到的问题或建议..."></textarea>
+    <input class="field" id="fbContact" placeholder="联系方式（选填）" />
+    <input class="field" placeholder="添加截图 / 报告图片（选填）" />
+    <div class="btn" style="margin-top:18px" onclick="submitFeedback()">提交反馈</div>
+  </div>`;
+function submitFeedback(){
+  const c = document.getElementById('fbContent').value.trim();
+  if(!c){ toast('请填写内容'); return; }
+  toast('反馈已提交，感谢你的支持');
+  setTimeout(()=>history.back(), 700);
+}
+
+Pages.home_after = ()=>{};
+
+/* ========= Modal ========= */
+function showModal(opt){
+  hideModal();
+  const wrap = document.createElement('div'); wrap.className='overlay'; wrap.id='overlay';
+  const btns = (opt.buttons||[]).map((b,i)=>`<div class="btn ${b.kind||''}" data-idx="${i}" style="margin-top:${i===0?'0':'10px'}">${b.text}</div>`).join('');
+  wrap.innerHTML = `<div class="modal"><h3>${opt.title}</h3><p>${opt.content}</p>
+    <div class="${(opt.buttons||[]).length>1?'grid2':''}">${btns}</div></div>`;
+  document.querySelector('.screen').appendChild(wrap);
+  wrap.addEventListener('click',(e)=>{
+    const idx = e.target.closest('[data-idx]')?.dataset.idx;
+    if(idx==null) return;
+    const b = opt.buttons[+idx];
+    if(b && b.action) b.action(); else hideModal();
+  });
+}
+function hideModal(){ const w=document.getElementById('overlay'); if(w) w.remove(); }
+
+/* ========= Boot ========= */
+if(!location.hash) location.hash='#splash';
+render();
+</script>
+</body>
+</html>
